@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Database } from '@/lib/db/database.types';
 import { getCurrentUser, getSessionIdToken, type CurrentUser } from '@/lib/auth';
+import { todayISO } from '@/lib/dates';
 import {
   firestoreAddDoc,
   firestoreDeleteDoc,
@@ -501,7 +502,7 @@ async function handleRpc<K extends RpcName>(
         firestoreQuery('event_registrations', [{ column: 'event_id', op: 'in', value: p_event_ids }], undefined, undefined, idToken),
       ]);
 
-      const nowIso = new Date().toISOString().slice(0, 10);
+      const nowIso = todayISO();
 
       const statuses = p_event_ids.map((eventId) => {
         const fromDb = catalogRows.find((r) => r.id === eventId);
@@ -561,7 +562,7 @@ async function handleRpc<K extends RpcName>(
           error: null,
         };
       }
-      if (deadline < new Date().toISOString().slice(0, 10)) {
+      if (deadline < todayISO()) {
         return {
           data: [{ result: 'deadline_passed', seats_left: Math.max(0, capacity - existing.length), capacity, registration_deadline: deadline }] as RpcFunctions[K]['Returns'],
           error: null,

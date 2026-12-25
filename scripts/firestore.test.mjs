@@ -16,6 +16,8 @@ registerHooks({
   },
 });
 const { createDbClient } = await import('../lib/db/client.ts');
+const { getPublishedNoticeboardEvents } = await import('../lib/db/noticeboard-events.ts');
+const { getEventRegistrationStatuses } = await import('../lib/db/events.ts');
 const { firestoreQuery, encodeFirestoreValue, resetFirestoreProbeCache } = await import('../lib/db/firestore-rest.ts');
 const { getLeaderboardEntries, getUserLeaderboardPosition } = await import('../lib/db/leaderboard.ts');
 const { POST } = await import('../app/api/profile/onboarding/route.ts');
@@ -107,6 +109,40 @@ test('rankings exclude private and hidden students, ignore self-likes and apply 
   assert.equal((await getUserLeaderboardPosition('bob')).pointsToNextRank,14);
   assert.equal((await getLeaderboardEntries({categoryFilter:'events'}))[0].userId,'bob');
   assert.equal((await getLeaderboardEntries({timeFilter:'month'})).length,1);
+});
+
+test('a catalog failure is distinct from a successful empty events list', async () => {
+  assert.deepEqual(await getPublishedNoticeboardEvents(), []);
+  globalThis.fetch = async () => Response.json({}, {status: 503});
+  await assert.rejects(getPublishedNoticeboardEvents(), {name: 'NoticeboardEventError', status: 503});
+});
+
+test('registration lookup reports an outage only when there are events to check', async () => {
+  globalThis.fetch = async () => Response.json({}, {status: 503});
+  assert.deepEqual(await getEventRegistrationStatuses([]), []);
+  await assert.rejects(getEventRegistrationStatuses(['fixture']), {name: 'EventDataError', status: 503});
+});
+
+test('availability and registration both close at midnight in Pune', async (t) => {
+  t.mock.timers.enable({apis: ['Date'], now: Date.parse('2026-12-31T18:29:59Z')});
+  const event = {id: 'fixture', is_published: true, capacity: 5, registration_deadline: '2026-12-31'};
+  fixtures.event_catalog = [event];
+  const query = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (init.method === 'GET' && url.includes('/event_catalog/')) {
+      const [row] = await documents([event]).json();
+      return Response.json(row.document);
+    }
+    return query(url, init);
+  };
+  const isOpen = async () => (await getEventRegistrationStatuses(['fixture']))[0].registrationOpen;
+  assert.equal(await isOpen(), true);
+  t.mock.timers.tick(1000);
+  assert.equal(await isOpen(), false);
+  const db = await createDbClient();
+  const result = await db.rpc('register_for_event', {p_event_id: 'fixture'});
+  assert.equal(result.data[0].result, 'deadline_passed');
+  assert.ok(requests.every(({init}) => init.method !== 'PATCH'));
 });
 
 test('registration enforces publication, duplicate, deadline and capacity checks before writing', async () => {

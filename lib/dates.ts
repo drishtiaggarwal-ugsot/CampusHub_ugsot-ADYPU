@@ -27,7 +27,7 @@ export function sameDay(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
 
-export function eventDays(e: CampusEvent): Date[] {
+export function eventDays(e: Pick<CampusEvent, 'start' | 'end'>): Date[] {
   const start = parseDate(e.start);
   const end = e.end ? parseDate(e.end) : start;
   const days: Date[] = [];

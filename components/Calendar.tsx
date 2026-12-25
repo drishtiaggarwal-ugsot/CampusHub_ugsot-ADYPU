@@ -1,8 +1,10 @@
 'use client';
 
+import { CalendarAgenda, DayCounts, deadline } from './CalendarAgenda';
+import styles from './CalendarAgenda.module.css';
 import Link from 'next/link';
 import { useMemo, useState, type ReactNode } from 'react';
-import type { CampusEvent, EventCategory } from '@/lib/types';
+import type { CampusEvent, EventCategory, ExternalEvent } from '@/lib/types';
 import { typeColors, weekdayStripe } from '@/lib/colors';
 import { MONTHS, MONTHS_SHORT, eventDays, formatShort, parseDate, sameDay, toISO } from '@/lib/dates';
 import { ChevronLeft, ChevronRight, Sparkle } from './icons';
@@ -10,8 +12,10 @@ import { ChevronLeft, ChevronRight, Sparkle } from './icons';
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const MAX_CHIPS = 2;
 
+type CalendarEvent = CampusEvent | ExternalEvent;
+
 type Props = {
-  events: CampusEvent[];
+  events: CalendarEvent[];
   /** YYYY-MM-DD, used to mark today and pick the starting month */
   today: string;
   /** When set, days are buttons and clicking one reports its date (or null to clear). */
@@ -31,7 +35,7 @@ export default function Calendar({ events, today, selected = null, onSelect, wid
 
   // Map each calendar day to the events on it.
   const byDay = useMemo(() => {
-    const map = new Map<string, CampusEvent[]>();
+    const map = new Map<string, CalendarEvent[]>();
     for (const e of events) {
       for (const d of eventDays(e)) {
         const key = toISO(d);
@@ -69,7 +73,10 @@ export default function Calendar({ events, today, selected = null, onSelect, wid
           <span className="sr-only">, {MONTHS[view.month]} {view.year}</span>
         </h2>
         <div className="legend" aria-label="Event types">
-          {legend.map((t) => (
+          {wide ? <>
+            <span className={styles.event}>Event</span>
+            <span className={styles.deadline}>Apply by · IST</span>
+          </> : legend.map((t) => (
             <span key={t} className="sticker" style={{ background: typeColors[t].bg }}>{t}</span>
           ))}
         </div>
@@ -83,7 +90,7 @@ export default function Calendar({ events, today, selected = null, onSelect, wid
         </button>
         <div aria-hidden="true" className="calendar__month">{MONTHS[view.month]}</div>
         <div className="calendar__scroll">
-          <div className="calendar__grid">
+          <div className={wide ? `calendar__grid ${styles.grid}` : 'calendar__grid'}>
             {WEEKDAYS.map((w, i) => (
               <div key={w} className="calendar__weekday">
                 {w}
@@ -103,12 +110,15 @@ export default function Calendar({ events, today, selected = null, onSelect, wid
               }
               const dayEvents = byDay.get(iso) ?? [];
               const isToday = sameDay(date, todayDate);
-              const singleEvent = dayEvents.length === 1 ? dayEvents[0] : undefined;
-              const eventDescription = dayEvents.map((e) => `${e.title} (${e.category})`).join(', ');
+              const singleEvent = !wide && dayEvents.length === 1 ? dayEvents[0] : undefined;
+              const cutoffs = dayEvents.filter(deadline).length;
+              const eventDescription = wide
+                ? `${dayEvents.length - cutoffs} events, ${cutoffs} deadlines`
+                : dayEvents.map((e) => `${e.title} (${e.category})`).join(', ');
               const content = (
                 <>
                   <span className="day__num">{num}</span>
-                  {singleEvent ? (
+                  {wide ? <DayCounts events={dayEvents} /> : singleEvent ? (
                     <span className="day__single-event">
                       <span className="day__single-title">{singleEvent.title}</span>
                       <span className="day__event-type">{singleEvent.category}</span>
@@ -124,7 +134,7 @@ export default function Calendar({ events, today, selected = null, onSelect, wid
                       {dayEvents.length > MAX_CHIPS && <span className="day__more">+{dayEvents.length - MAX_CHIPS} more</span>}
                     </>
                   )}
-                  {dayEvents.length > 0 && (
+                  {!wide && dayEvents.length > 0 && (
                     <span className="day__markers" aria-hidden="true">
                       {dayEvents.map((e) => (
                         <span key={e.id} className="day__marker" style={{ background: typeColors[e.category].bg }} />
@@ -154,15 +164,21 @@ export default function Calendar({ events, today, selected = null, onSelect, wid
         </button>
       </div>
 
-      {selected && (
+      {selected && wide && <CalendarAgenda date={selected} events={byDay.get(selected) ?? []} />}
+      {selected && !wide && (
         <section className="calendar__selected-events" aria-live="polite" aria-label={`Events on ${formatShort(selected)}`}>
           <h3 className="agenda__title">Events on {formatShort(selected)}</h3>
           {(byDay.get(selected) ?? []).length ? (byDay.get(selected) ?? []).map((event) => (
             <article key={event.id} className="calendar__selected-event" style={{ background: typeColors[event.category].bg }}>
               <strong title={event.title}>
-                {event.type === 'hackathon'
-                  ? <Link href={`/events/${event.id}`} className="event-card__title-link">{event.title}</Link>
-                  : event.title}
+                {event.type === 'external' ? (
+                  <a href={event.sourceUrl} target="_blank" rel="noopener noreferrer" className="event-card__title-link">
+                    {event.title} · {event.source} <span aria-hidden="true">↗</span>
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                ) : event.type === 'hackathon' ? (
+                  <Link href={`/events/${event.id}`} className="event-card__title-link">{event.title}</Link>
+                ) : event.title}
               </strong>
               <span className="calendar__selected-type">{event.category}</span>
             </article>

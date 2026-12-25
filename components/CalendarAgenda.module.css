@@ -1,0 +1,46 @@
+.counts, .agenda { display: grid; gap: 4px; min-width: 0; }
+.event, .deadline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  border-radius: 5px;
+  font-size: 12px;
+  line-height: 1.35;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.event { background: #dcecff; color: #12498f; }
+.deadline { background: #ffead2; color: #853502; }
+.event::before, .deadline::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.deadline::before { border-radius: 1px; transform: rotate(45deg); }
+.agenda h4 { margin: 12px 0 4px; }
+.item {
+  display: grid;
+  grid-template-columns: 165px minmax(0, 1fr);
+  gap: 6px 12px;
+  align-items: start;
+  justify-items: start;
+  padding: 12px 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  overflow-wrap: anywhere;
+}
+.meta { color: var(--muted); font-size: 13px; margin-top: 3px; }
+.grid:global(.calendar__grid) :global(.day) { aspect-ratio: auto; min-height: 98px; container-type: inline-size; }
+.grid:global(.calendar__grid) :global(.day)[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--primary); }
+@container (max-width: 108px) {
+  .counts span span { display: none; }
+  .counts > span { font-size: 11px; padding: 1px 2px; justify-content: center; }
+  .counts > span::before { width: 5px; height: 5px; }
+}
+@media (max-width: 640px) {
+  .grid:global(.calendar__grid) :global(.day) { min-height: 66px; }
+  .item { grid-template-columns: minmax(0, 1fr); }
+}

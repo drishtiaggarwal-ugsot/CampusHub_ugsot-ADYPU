@@ -36,7 +36,7 @@ export default async function EventsPage() {
         tag="Hack · Learn · Win"
         before="All the "
         highlight="events"
-        sub="Browse upcoming events published by campus organizers, and register for a new opportunity."
+        sub="Register for campus events here. For external listings, check dates and eligibility with the organizer."
       />
       {currentUser?.role === 'organizer' && (
         <p style={{ display: 'flex', justifyContent: 'flex-end', margin: '16px 0' }}>

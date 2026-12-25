@@ -82,15 +82,21 @@ export type HackathonPageData = {
 };
 
 export class EventRegistrationError extends Error {
-  constructor(message: string, readonly status: number) {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
     super(message);
+    this.status = status;
     this.name = 'EventRegistrationError';
   }
 }
 
 export class EventDataError extends Error {
-  constructor(message: string, readonly status: number) {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
     super(message);
+    this.status = status;
     this.name = 'EventDataError';
   }
 }
@@ -144,7 +150,9 @@ export async function getEventRegistrationStatuses(
   const { data, error } = await supabase.rpc('get_event_registration_statuses', {
     p_event_ids: [...new Set(eventIds)],
   });
-  throwOnError(error, 'load event registration availability');
+  if (error) {
+    throw new EventDataError('Unable to load event registration availability.', 503);
+  }
   return (data ?? []).map((row) => ({
     eventId: row.event_id,
     capacity: row.capacity,

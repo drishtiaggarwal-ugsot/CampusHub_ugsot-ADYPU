@@ -1,0 +1,37 @@
+.summary,
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+}
+
+.summary {
+  justify-content: space-between;
+}
+
+.source,
+.status {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.status time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.action {
+  padding: 6px 0;
+  border: none;
+  background: none;
+  color: var(--link);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.action:hover {
+  color: var(--ink);
+}

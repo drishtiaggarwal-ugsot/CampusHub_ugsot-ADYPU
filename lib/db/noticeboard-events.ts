@@ -48,8 +48,11 @@ function isValidEventImageString(value: string): boolean {
 }
 
 export class NoticeboardEventError extends Error {
-  constructor(message: string, readonly status: number) {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
     super(message);
+    this.status = status;
     this.name = 'NoticeboardEventError';
   }
 }
@@ -111,8 +114,7 @@ export async function getPublishedNoticeboardEvents(
     .eq('is_published', true);
 
   if (error) {
-    console.warn('Unable to load published campus events:', error.message);
-    return [];
+    throw new NoticeboardEventError('Unable to load published campus events.', 503);
   }
 
   const today = todayISO();
